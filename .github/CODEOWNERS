@@ -1,0 +1,36 @@
+# ==========================================
+# CODE OWNER PAR DEFAUT
+# ==========================================
+
+# Responsable de l'ensemble du projet
+* @CharlyEric985
+
+# ==========================================
+# FRONTEND IONIC / ANGULAR
+# ==========================================
+
+/vide-grenier-front-end/ @CharlyEric985
+
+# ==========================================
+# BACKEND APP MANAGEMENT
+# ==========================================
+
+/app-management/ @CharlyEric985
+
+# ==========================================
+# INFRASTRUCTURE ET CLOUD
+# ==========================================
+
+/infrastructure/ @CharlyEric985
+
+# ==========================================
+# CI/CD ET SECURITE DU REPOSITORY
+# ==========================================
+
+/.github/ @CharlyEric985
+
+# ==========================================
+# DOCUMENTATION
+# ==========================================
+
+/README.md @CharlyEric985

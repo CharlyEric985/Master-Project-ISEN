@@ -1,0 +1,88 @@
+
+name: CI/CD AppManagement
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'app-management/**'
+      - '.github/workflows/ci-cd-app-management.yml'
+
+  workflow_dispatch:
+
+env:
+  PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+  REGION: ${{ vars.GCP_REGION }}
+  REPOSITORY: ${{ vars.GCP_REPOSITORY }}
+  SERVICE: app-management
+
+jobs:
+  build-and-deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Verify Firebase configuration
+        run: |
+          if [ -z "$FIREBASE_PROJECT_ID" ]; then
+            echo "ERROR: FIREBASE_PROJECT_ID is missing"
+            exit 1
+          fi
+
+      - name: Define Docker image
+        run: |
+          echo "IMAGE=$REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/$SERVICE:$GITHUB_SHA" >> "$GITHUB_ENV"
+
+      - name: Build Docker image
+        working-directory: ./app-management
+        run: docker build -t "$IMAGE" .
+
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Setup Google Cloud CLI
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Configure Docker authentication
+        run: |
+          gcloud auth configure-docker \
+            "$REGION-docker.pkg.dev" --quiet
+
+      - name: Push Docker image
+        run: docker push "$IMAGE"
+
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --project="$PROJECT_ID" \
+            --image="$IMAGE" \
+            --region="$REGION" \
+            --service-account="app-management-sa@$PROJECT_ID.iam.gserviceaccount.com" \
+            --update-env-vars="GOOGLE_CLOUD_PROJECT=$FIREBASE_PROJECT_ID,FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID" \
+            --update-secrets="FIREBASE_API_KEY=firebase-api-key:1" \
+            --port=8080 \
+            --memory=512Mi \
+            --cpu=1 \
+            --min-instances=0 \
+            --max-instances=3 \
+            --quiet
+
+      - name: Display service URL
+        run: |
+          gcloud run services describe "$SERVICE" \
+            --project="$PROJECT_ID" \
+            --region="$REGION" \
+            --format="value(status.url)"
