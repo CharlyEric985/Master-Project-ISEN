@@ -1,0 +1,39 @@
+### Maven ###
+target/
+*.class
+
+### Variables d'environnement ###
+.env
+.env.*
+!.env.example
+
+### Firebase et GCP Credentials ###
+secrets/
+credentials/
+firebase-admin*.json
+*firebase-adminsdk*.json
+gha-creds-*.json
+service-account*.json
+*.pem
+*.key
+*.p12
+
+### Logs ###
+*.log
+logs/
+
+### IntelliJ IDEA ###
+.idea/
+*.iml
+
+### VS Code ###
+.vscode/
+
+### Eclipse ###
+.settings/
+.project
+.classpath
+
+### OS ###
+.DS_Store
+Thumbs.db
